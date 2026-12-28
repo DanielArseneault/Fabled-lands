@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Fabled Lands — Character Sheet</title>
+<meta name="description" content="Persistent character sheet for Fabled Lands Book 1: The War-Torn Kingdom.">
+<meta name="theme-color" content="#3b2a1a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='18' fill='%233b2a1a'/%3E%3Ctext x='50' y='72' font-size='64' text-anchor='middle' fill='%23e8d5a8' font-family='Georgia,serif'%3EF%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="header-inner">
+    <div class="header-titles">
+      <h1>Fabled Lands</h1>
+      <p class="subtitle">The War-Torn Kingdom</p>
+    </div>
+    <div class="save-status" id="saveStatus" role="status" aria-live="polite">
+      <span class="save-dot" aria-hidden="true"></span>
+      <span id="saveStatusText">Saved</span>
+    </div>
+  </div>
+  <nav class="tab-bar" aria-label="Character sheet sections">
+    <button type="button" class="tab is-active" data-tab="adventure">Adventure</button>
+    <button type="button" class="tab" data-tab="codewords">Codewords <span class="tab-badge" id="codewordBadge" hidden>0</span></button>
+    <button type="button" class="tab" data-tab="ships">Ships</button>
+    <button type="button" class="tab" data-tab="notes">Notes</button>
+  </nav>
+</header>
+
+<main class="page">
+
+  <!-- ============ ADVENTURE SHEET ============ -->
+  <section class="panel is-active" id="panel-adventure" aria-label="Adventure sheet">
+
+    <div class="card">
+      <h2 class="card-title">Character</h2>
+      <div class="field-grid">
+        <label class="field field-wide">
+          <span class="field-label">Name</span>
+          <input type="text" id="f-name" autocomplete="off" placeholder="Character name">
+        </label>
+        <label class="field">
+          <span class="field-label">Profession</span>
+          <input type="text" id="f-profession" autocomplete="off" placeholder="e.g. Warrior">
+        </label>
+        <label class="field">
+          <span class="field-label">God</span>
+          <input type="text" id="f-god" autocomplete="off" placeholder="Deity worshipped">
+        </label>
+        <label class="field">
+          <span class="field-label">Rank</span>
+          <input type="number" id="f-rank" inputmode="numeric" min="0" step="1" placeholder="1">
+        </label>
+        <label class="field">
+          <span class="field-label">Defence</span>
+          <input type="number" id="f-defence" inputmode="numeric" min="0" step="1" placeholder="0">
+        </label>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="card-title">Abilities</h2>
+      <div class="ability-list" id="abilityList"><!-- built by app.js --></div>
+    </div>
+
+    <div class="card">
+      <h2 class="card-title">Stamina</h2>
+      <div class="stamina-row">
+        <div class="stepper-field">
+          <span class="field-label" id="label-stamina-max">When unwounded</span>
+          <div class="stepper" role="group" aria-labelledby="label-stamina-max">
+            <button type="button" class="step-btn" data-step-target="staminaMax" data-step="-1" aria-label="Decrease unwounded stamina">&minus;</button>
+            <input type="number" id="f-staminaMax" inputmode="numeric" min="0" step="1" placeholder="0">
+            <button type="button" class="step-btn" data-step-target="staminaMax" data-step="1" aria-label="Increase unwounded stamina">+</button>
+          </div>
+        </div>
+        <div class="stepper-field">
+          <span class="field-label" id="label-stamina-current">Current</span>
+          <div class="stepper" role="group" aria-labelledby="label-stamina-current">
+            <button type="button" class="step-btn" data-step-target="staminaCurrent" data-step="-1" aria-label="Decrease current stamina">&minus;</button>
+            <input type="number" id="f-staminaCurrent" inputmode="numeric" min="0" step="1" placeholder="0">
+            <button type="button" class="step-btn" data-step-target="staminaCurrent" data-step="1" aria-label="Increase current stamina">+</button>
+          </div>
+        </div>
+      </div>
+      <div class="stamina-bar" id="staminaBar" hidden>
+        <div class="stamina-bar-fill" id="staminaBarFill"></div>
+      </div>
+      <p class="hint" id="staminaHint" hidden></p>
+    </div>
+
+    <div class="card">
+      <div class="card-title-row">
+        <h2 class="card-title">Possessions</h2>
+        <span class="count-badge" id="possessionCount">0 / 12</span>
+      </div>
+      <p class="hint">Maximum of 12 items.</p>
+      <ol class="possession-list" id="possessionList"><!-- built by app.js --></ol>
+    </div>
+
+    <div class="card">
+      <h2 class="card-title">Money</h2>
+      <div class="money-row">
+        <div class="stepper stepper-wide" role="group" aria-label="Money amount">
+          <button type="button" class="step-btn" data-step-target="money" data-step="-10" aria-label="Subtract 10">&minus;10</button>
+          <button type="button" class="step-btn" data-step-target="money" data-step="-1" aria-label="Subtract 1">&minus;1</button>
+          <input type="number" id="f-money" inputmode="numeric" step="1" placeholder="0" aria-label="Money">
+          <button type="button" class="step-btn" data-step-target="money" data-step="1" aria-label="Add 1">+1</button>
+          <button type="button" class="step-btn" data-step-target="money" data-step="10" aria-label="Add 10">+10</button>
+        </div>
+      </div>
+      <label class="field">
+        <span class="field-label">Other valuables / notes</span>
+        <input type="text" id="f-moneyNote" autocomplete="off" placeholder="Gems, debts, money stored elsewhere&hellip;">
+      </label>
+    </div>
+
+    <div class="card">
+      <h2 class="card-title">Resurrection Arrangements</h2>
+      <textarea id="f-resurrection" rows="3" placeholder="Where, with whom, and what it cost&hellip;"></textarea>
+    </div>
+
+    <div class="card">
+      <h2 class="card-title">Titles and Honours</h2>
+      <textarea id="f-titles" rows="3" placeholder="Titles earned on your travels&hellip;"></textarea>
+    </div>
+
+    <div class="card">
+      <h2 class="card-title">Blessings</h2>
+      <textarea id="f-blessings" rows="3" placeholder="Blessings currently in effect&hellip;"></textarea>
+    </div>
+
+  </section>
+
+  <!-- ============ CODEWORDS ============ -->
+  <section class="panel" id="panel-codewords" aria-label="Codewords">
+    <div class="card">
+      <div class="card-title-row">
+        <h2 class="card-title">Codewords</h2>
+        <span class="count-badge" id="codewordCount">0 ticked</span>
+      </div>
+      <label class="field search-field">
+        <span class="visually-hidden">Search codewords</span>
+        <input type="search" id="codewordSearch" autocomplete="off" placeholder="Search codewords&hellip;">
+      </label>
+      <div class="codeword-grid" id="codewordGrid"><!-- built by app.js --></div>
+      <p class="hint" id="codewordEmpty" hidden>No codewords match your search.</p>
+    </div>
+
+    <div class="card">
+      <h2 class="card-title">Custom Codewords</h2>
+      <p class="hint">For codewords from later books, or any the book tells you to record that aren&rsquo;t listed above.</p>
+      <form class="add-row" id="customCodewordForm">
+        <label class="visually-hidden" for="customCodewordInput">New codeword</label>
+        <input type="text" id="customCodewordInput" autocomplete="off" placeholder="New codeword">
+        <button type="submit" class="btn btn-primary">Add</button>
+      </form>
+      <div class="codeword-grid" id="customCodewordGrid"><!-- built by app.js --></div>
+      <p class="hint" id="customCodewordEmpty">None yet.</p>
+    </div>
+  </section>
+
+  <!-- ============ SHIP'S MANIFEST ============ -->
+  <section class="panel" id="panel-ships" aria-label="Ship's manifest">
+    <div class="card">
+      <div class="card-title-row">
+        <h2 class="card-title">Ship&rsquo;s Manifest</h2>
+        <button type="button" class="btn btn-primary" id="addShipBtn">+ Add ship</button>
+      </div>
+      <div id="shipList"><!-- built by app.js --></div>
+      <p class="empty-state" id="shipEmpty">No ships yet. When you buy one, add it here to track its crew, cargo, and where it&rsquo;s docked.</p>
+    </div>
+  </section>
+
+  <!-- ============ NOTES & BACKUP ============ -->
+  <section class="panel" id="panel-notes" aria-label="Notes and backup">
+    <div class="card">
+      <h2 class="card-title">Notes</h2>
+      <textarea id="f-notes" rows="10" placeholder="Quests in progress, places to revisit, people who owe you favours&hellip;"></textarea>
+    </div>
+
+    <div class="card">
+      <h2 class="card-title">Backup</h2>
+      <p class="hint">Your character is saved automatically on this device. Export a backup file now and then &mdash; it&rsquo;s the only copy if this browser&rsquo;s data is ever cleared, and it lets you move the character to another device.</p>
+      <div class="button-row">
+        <button type="button" class="btn btn-primary" id="exportBtn">Export backup (JSON)</button>
+        <button type="button" class="btn" id="importBtn">Import backup</button>
+        <input type="file" id="importFile" accept="application/json,.json" hidden>
+      </div>
+      <p class="hint" id="importStatus" role="status" aria-live="polite"></p>
+    </div>
+
+    <div class="card card-danger">
+      <h2 class="card-title">Start Over</h2>
+      <p class="hint">Erase this character completely and begin with a blank sheet. Export a backup first if you might want them back.</p>
+      <button type="button" class="btn btn-danger" id="resetBtn">Reset character</button>
+    </div>
+  </section>
+
+  <footer class="page-footer">
+    <p>Unofficial fan-made character sheet for <em>Fabled Lands</em> by Dave Morris &amp; Jamie Thomson. Saved only on this device.</p>
+  </footer>
+
+</main>
+
+<script src="app.js"></script>
+</body>
+</html>
