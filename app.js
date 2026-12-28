@@ -43,6 +43,7 @@ function blankCharacter() {
     codewords: [],        // ticked standard codewords, by name
     customCodewords: [],  // [{ name: string, ticked: boolean }]
     ships: [],            // [{ type, name, crew, capacity, cargo, docked }]
+    mapPins: { sokara: null, world: null }, // per-map { x, y } fractions, or null
     notes: "",
   };
 }
@@ -89,6 +90,19 @@ function sanitize(raw) {
         capacity: str(s.capacity), cargo: str(s.cargo), docked: str(s.docked),
       }));
   }
+  const readPin = (v) => {
+    if (!v || typeof v !== "object") return null;
+    const px = num(v.x);
+    const py = num(v.y);
+    if (px === null || py === null) return null;
+    return { x: Math.max(0, Math.min(1, px)), y: Math.max(0, Math.min(1, py)) };
+  };
+  if (raw.mapPins && typeof raw.mapPins === "object") {
+    c.mapPins.sokara = readPin(raw.mapPins.sokara);
+    c.mapPins.world = readPin(raw.mapPins.world);
+  }
+  // Migrate the original single Sokara pin.
+  if (!c.mapPins.sokara) c.mapPins.sokara = readPin(raw.mapPin);
   c.notes = str(raw.notes);
   clampStamina(c);
   return c;
@@ -572,6 +586,292 @@ $("resetBtn").addEventListener("click", () => {
   save();
 });
 
+/* ---------- Map ---------- */
+
+const MAPS = {
+  sokara: {
+    title: "Map of Sokara",
+    alt: "Map of Sokara, the war-torn kingdom",
+    width: 2200,
+    height: 2626,
+    src: () => window.MAP_IMAGE_DATA,
+    about:
+      "<p>This is Sokara, the war-torn kingdom of Book 1. The top half is the north: " +
+      "the Spine of Harkun mountains, the Farmlands, and the forts guarding the border " +
+      "with Nerech. The bottom half is the south: the ports of Marlock City and " +
+      "Yellowport, the Curstmoor, and the Isle of Druids in the Sea of Whispers.</p>" +
+      "<p>Sokara is split by civil war &mdash; Grieve Marlock has overthrown the king, " +
+      "and the country is divided between his regime and the loyalists. The dotted lines " +
+      "are the routes you can travel between places; the edges of the map are where the " +
+      "later books in the series continue. Drop the pin wherever you currently are.</p>",
+  },
+  world: {
+    title: "The Fabled Lands",
+    alt: "World map of Harkuna, the Fabled Lands",
+    width: 2400,
+    height: 1662,
+    src: () => window.WORLD_MAP_IMAGE_DATA,
+    about:
+      "<p>The whole of the Fabled Lands: the world of Harkuna. Sokara, where Book 1 " +
+      "takes place, is the small kingdom on the left edge of the right-hand page, below " +
+      "Nerech. Each region is the setting of another book in the series &mdash; Golnir " +
+      "to the west, the Violet Ocean and its islands to the south, Akatsurai across the " +
+      "Unbounded Ocean, and stranger lands beyond.</p>" +
+      "<p>You can travel between books with the same character, so this is where your " +
+      "adventures can eventually take you.</p>",
+  },
+};
+let currentMap = "sokara";
+const mapViews = { sokara: null, world: null };
+let MAP_W = MAPS.sokara.width;
+let MAP_H = MAPS.sokara.height;
+const mapViewport = $("mapViewport");
+const mapStage = $("mapStage");
+const mapPinEl = $("mapPin");
+let mapView = null; // { scale, tx, ty } — stage transform, px in viewport space
+let placingPin = false;
+
+function showMap(key) {
+  currentMap = key;
+  const def = MAPS[key];
+  MAP_W = def.width;
+  MAP_H = def.height;
+  $("mapTitle").textContent = def.title;
+  $("mapAboutText").innerHTML = def.about;
+  const img = $("mapImage");
+  img.alt = def.alt;
+  img.style.width = def.width + "px";
+  img.style.height = def.height + "px";
+  if (def.src()) img.src = def.src();
+  function fitMapViewportHeight() {
+  const w = mapViewport.clientWidth;
+  if (!w) return;
+  const ideal = w * MAP_H / MAP_W;
+  const maxH = Math.min(window.innerHeight * 0.72, 900);
+  mapViewport.style.height = Math.max(340, Math.min(maxH, ideal)) + "px";
+}
+
+document.querySelectorAll(".map-toggle-btn").forEach((btn) => {
+    const active = btn.dataset.map === key;
+    btn.classList.toggle("is-active", active);
+    btn.setAttribute("aria-pressed", String(active));
+  });
+  setPlacingPin(false);
+  fitMapViewportHeight();
+  mapView = mapViews[key];
+  if (!mapView) resetMapView();
+  else renderMapView();
+  renderMapPin();
+}
+
+function fitMapViewportHeight() {
+  const w = mapViewport.clientWidth;
+  if (!w) return;
+  const ideal = w * MAP_H / MAP_W;
+  const maxH = Math.min(window.innerHeight * 0.72, 900);
+  mapViewport.style.height = Math.max(340, Math.min(maxH, ideal)) + "px";
+}
+
+document.querySelectorAll(".map-toggle-btn").forEach((btn) => {
+  btn.addEventListener("click", () => showMap(btn.dataset.map));
+});
+
+function mapFitScale() {
+  const r = mapViewport.getBoundingClientRect();
+  return Math.min(r.width / MAP_W, r.height / MAP_H);
+}
+
+function clampMapView() {
+  const r = mapViewport.getBoundingClientRect();
+  const minScale = mapFitScale() * 0.9;
+  const maxScale = Math.max(minScale, 1.6);
+  mapView.scale = Math.max(minScale, Math.min(maxScale, mapView.scale));
+  const w = MAP_W * mapView.scale;
+  const h = MAP_H * mapView.scale;
+  // Keep at least a sliver of map in view; centre when smaller than viewport.
+  mapView.tx = w <= r.width ? Math.max(0, Math.min(r.width - w, mapView.tx))
+    : Math.max(r.width - w - 60, Math.min(60, mapView.tx));
+  mapView.ty = h <= r.height ? Math.max(0, Math.min(r.height - h, mapView.ty))
+    : Math.max(r.height - h - 60, Math.min(60, mapView.ty));
+}
+
+function renderMapView() {
+  if (!mapView) return;
+  clampMapView();
+  mapViews[currentMap] = mapView;
+  mapStage.style.transform =
+    "translate(" + mapView.tx + "px," + mapView.ty + "px) scale(" + mapView.scale + ")";
+  mapStage.style.setProperty("--pin-scale", String(1 / mapView.scale));
+}
+
+function resetMapView() {
+  const r = mapViewport.getBoundingClientRect();
+  if (r.width === 0) return; // panel hidden; fitted when first opened
+  const scale = mapFitScale();
+  mapView = {
+    scale,
+    tx: (r.width - MAP_W * scale) / 2,
+    ty: 0,
+  };
+  renderMapView();
+}
+
+function zoomMapAt(cx, cy, factor) {
+  if (!mapView) resetMapView();
+  if (!mapView) return;
+  const newScale = mapView.scale * factor;
+  // Keep the map point under (cx, cy) fixed.
+  mapView.tx = cx - (cx - mapView.tx) * (newScale / mapView.scale);
+  mapView.ty = cy - (cy - mapView.ty) * (newScale / mapView.scale);
+  mapView.scale = newScale;
+  renderMapView();
+}
+
+function renderMapPin() {
+  const pin = character.mapPins[currentMap];
+  mapPinEl.hidden = !pin;
+  if (pin) {
+    mapPinEl.style.left = pin.x * MAP_W + "px";
+    mapPinEl.style.top = pin.y * MAP_H + "px";
+  }
+  $("pinStatus").textContent = pin ? "Pin placed" : "No pin";
+  $("clearPinBtn").disabled = !pin;
+}
+
+function setPlacingPin(on) {
+  placingPin = on;
+  $("placePinBtn").setAttribute("aria-pressed", String(on));
+  $("placePinBtn").innerHTML = on ? "Tap the map…" : "&#128205; Place pin";
+  mapViewport.classList.toggle("is-placing", on);
+  const hint = $("mapHint");
+  hint.classList.toggle("is-placing", on);
+  hint.textContent = on
+    ? "Tap anywhere on the map to drop your pin there. Tap Place pin again to cancel."
+    : "Drag to pan, pinch or scroll to zoom, double-tap to zoom in. Tap “Place pin”, then tap the map to mark where you are.";
+}
+
+$("placePinBtn").addEventListener("click", () => setPlacingPin(!placingPin));
+
+$("clearPinBtn").addEventListener("click", () => {
+  character.mapPins[currentMap] = null;
+  renderMapPin();
+  save();
+});
+
+$("zoomInBtn").addEventListener("click", () => {
+  const r = mapViewport.getBoundingClientRect();
+  zoomMapAt(r.width / 2, r.height / 2, 1.4);
+});
+$("zoomOutBtn").addEventListener("click", () => {
+  const r = mapViewport.getBoundingClientRect();
+  zoomMapAt(r.width / 2, r.height / 2, 1 / 1.4);
+});
+$("resetViewBtn").addEventListener("click", resetMapView);
+
+mapViewport.addEventListener("wheel", (e) => {
+  e.preventDefault();
+  const r = mapViewport.getBoundingClientRect();
+  zoomMapAt(e.clientX - r.left, e.clientY - r.top, Math.exp(-e.deltaY * 0.0016));
+}, { passive: false });
+
+mapViewport.addEventListener("dblclick", (e) => {
+  const r = mapViewport.getBoundingClientRect();
+  zoomMapAt(e.clientX - r.left, e.clientY - r.top, e.shiftKey ? 0.5 : 2);
+});
+
+/* Pan / pinch / tap via pointer events. */
+const mapPointers = new Map();
+let pinchStart = null;
+let tapStart = null;
+
+mapViewport.addEventListener("pointerdown", (e) => {
+  mapViewport.setPointerCapture(e.pointerId);
+  mapPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (mapPointers.size === 1) {
+    tapStart = { x: e.clientX, y: e.clientY, time: Date.now() };
+  } else {
+    tapStart = null;
+  }
+  if (mapPointers.size === 2) {
+    const [a, b] = [...mapPointers.values()];
+    pinchStart = {
+      dist: Math.hypot(a.x - b.x, a.y - b.y),
+      midX: (a.x + b.x) / 2,
+      midY: (a.y + b.y) / 2,
+      view: { ...mapView },
+    };
+  }
+});
+
+mapViewport.addEventListener("pointermove", (e) => {
+  const prev = mapPointers.get(e.pointerId);
+  if (!prev || !mapView) return;
+  mapPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+  if (mapPointers.size === 2 && pinchStart) {
+    const [a, b] = [...mapPointers.values()];
+    const dist = Math.hypot(a.x - b.x, a.y - b.y);
+    const midX = (a.x + b.x) / 2;
+    const midY = (a.y + b.y) / 2;
+    const r = mapViewport.getBoundingClientRect();
+    mapView = { ...pinchStart.view };
+    // Pan with the midpoint, then zoom about it.
+    mapView.tx += midX - pinchStart.midX;
+    mapView.ty += midY - pinchStart.midY;
+    const factor = dist / pinchStart.dist;
+    const newScale = mapView.scale * factor;
+    const cx = midX - r.left;
+    const cy = midY - r.top;
+    mapView.tx = cx - (cx - mapView.tx) * (newScale / mapView.scale);
+    mapView.ty = cy - (cy - mapView.ty) * (newScale / mapView.scale);
+    mapView.scale = newScale;
+    renderMapView();
+  } else if (mapPointers.size === 1) {
+    mapView.tx += e.clientX - prev.x;
+    mapView.ty += e.clientY - prev.y;
+    renderMapView();
+  }
+});
+
+function endMapPointer(e) {
+  const wasTap = tapStart &&
+    Date.now() - tapStart.time < 400 &&
+    Math.hypot(e.clientX - tapStart.x, e.clientY - tapStart.y) < 8;
+  mapPointers.delete(e.pointerId);
+  if (mapPointers.size < 2) pinchStart = null;
+  if (wasTap && placingPin && mapView) {
+    const r = mapViewport.getBoundingClientRect();
+    const mx = (e.clientX - r.left - mapView.tx) / mapView.scale;
+    const my = (e.clientY - r.top - mapView.ty) / mapView.scale;
+    character.mapPins[currentMap] = {
+      x: Math.max(0, Math.min(1, mx / MAP_W)),
+      y: Math.max(0, Math.min(1, my / MAP_H)),
+    };
+    renderMapPin();
+    setPlacingPin(false);
+    save();
+  }
+  tapStart = null;
+}
+mapViewport.addEventListener("pointerup", endMapPointer);
+mapViewport.addEventListener("pointercancel", endMapPointer);
+
+window.addEventListener("resize", () => {
+  if ($("panel-map").classList.contains("is-active")) {
+    fitMapViewportHeight();
+    if (mapView) renderMapView();
+  }
+});
+
+/* Fit the map the first time its tab is opened (it has no size while hidden). */
+document.querySelector('[data-tab="map"]').addEventListener("click", () => {
+  requestAnimationFrame(() => {
+    fitMapViewportHeight();
+    if (!mapView) resetMapView();
+    else renderMapView();
+  });
+});
+
 /* ---------- Render everything from state ---------- */
 
 function renderAll() {
@@ -590,8 +890,10 @@ function renderAll() {
   buildCodewords();
   renderCodewordCounts();
   buildShips();
+  renderMapPin();
 }
 
 buildAbilities();
 buildPossessions();
+showMap("sokara");
 renderAll();

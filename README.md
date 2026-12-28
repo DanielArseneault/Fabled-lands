@@ -15,6 +15,11 @@ Adventure Sheet, Codewords list, and Ship's Manifest in the back of the book.
   plus custom codewords for later books.
 - **Ships** — add/remove ship rows: type, name, crew quality, cargo capacity,
   current cargo, where docked.
+- **Map** — two maps from the book, each stitched into one image and
+  embedded as text (`map-data.js`, `world-map-data.js`): Sokara (Book 1's
+  kingdom) and The Fabled Lands (the whole world of Harkuna). Pan/pinch-zoom
+  on both, each with its own movable "You are here" pin that saves with the
+  character.
 - **Notes** — free-text notes, backup export/import, and reset.
 
 ## How saving works

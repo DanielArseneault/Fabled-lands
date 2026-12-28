@@ -2,3 +2,6 @@
 .vercel
 node_modules/
 *.log
+
+map-source.jpg
+world-map-source.jpg

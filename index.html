@@ -26,6 +26,7 @@
     <button type="button" class="tab is-active" data-tab="adventure">Adventure</button>
     <button type="button" class="tab" data-tab="codewords">Codewords <span class="tab-badge" id="codewordBadge" hidden>0</span></button>
     <button type="button" class="tab" data-tab="ships">Ships</button>
+    <button type="button" class="tab" data-tab="map">Map</button>
     <button type="button" class="tab" data-tab="notes">Notes</button>
   </nav>
 </header>
@@ -175,6 +176,46 @@
     </div>
   </section>
 
+  <!-- ============ MAP ============ -->
+  <section class="panel" id="panel-map" aria-label="Map of Sokara">
+    <div class="card map-card">
+      <div class="card-title-row">
+        <h2 class="card-title" id="mapTitle">Map of Sokara</h2>
+        <span class="count-badge" id="pinStatus">No pin</span>
+      </div>
+
+      <div class="map-toggle" role="group" aria-label="Choose map">
+        <button type="button" class="map-toggle-btn is-active" data-map="sokara" aria-pressed="true">Sokara</button>
+        <button type="button" class="map-toggle-btn" data-map="world" aria-pressed="false">The Fabled Lands</button>
+      </div>
+
+      <details class="map-about">
+        <summary>About this map</summary>
+        <div id="mapAboutText"></div>
+      </details>
+
+      <div class="map-toolbar" role="group" aria-label="Map controls">
+        <button type="button" class="btn btn-primary" id="placePinBtn" aria-pressed="false">&#128205; Place pin</button>
+        <button type="button" class="btn" id="clearPinBtn" disabled>Clear pin</button>
+        <span class="map-toolbar-spacer"></span>
+        <button type="button" class="btn map-zoom-btn" id="zoomOutBtn" aria-label="Zoom out">&minus;</button>
+        <button type="button" class="btn map-zoom-btn" id="zoomInBtn" aria-label="Zoom in">+</button>
+        <button type="button" class="btn" id="resetViewBtn">Reset view</button>
+      </div>
+      <p class="hint map-hint" id="mapHint">Drag to pan, pinch or scroll to zoom, double-tap to zoom in. Tap &ldquo;Place pin&rdquo;, then tap the map to mark where you are.</p>
+
+      <div class="map-viewport" id="mapViewport">
+        <div class="map-stage" id="mapStage">
+          <img id="mapImage" alt="Map of Sokara, the war-torn kingdom" draggable="false">
+          <div class="map-pin" id="mapPin" hidden aria-hidden="true">
+            <span class="map-pin-label">You are here</span>
+            <span class="map-pin-dot"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- ============ NOTES & BACKUP ============ -->
   <section class="panel" id="panel-notes" aria-label="Notes and backup">
     <div class="card">
@@ -206,6 +247,8 @@
 
 </main>
 
+<script src="map-data.js"></script>
+<script src="world-map-data.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
