@@ -134,6 +134,7 @@ const saveStatusText = document.getElementById("saveStatusText");
 let savedTimer = null;
 
 function save() {
+  renderGlance();
   saveStatusEl.classList.add("is-saving");
   saveStatusText.textContent = "Saving…";
   try {
@@ -176,13 +177,67 @@ function el(tag, className, text) {
 
 document.querySelectorAll(".tab").forEach((tab) => {
   tab.addEventListener("click", () => {
-    document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("is-active", t === tab));
+    document.querySelectorAll(".tab").forEach((t) => {
+      t.classList.toggle("is-active", t === tab);
+      t.setAttribute("aria-selected", String(t === tab));
+    });
     document.querySelectorAll(".panel").forEach((p) => {
       p.classList.toggle("is-active", p.id === "panel-" + tab.dataset.tab);
     });
     window.scrollTo({ top: 0 });
   });
 });
+
+/* Adventure sub-tabs: Character / Gear / Honours. Pure view state —
+   remembered for the session only, never part of the saved character. */
+const SUBTAB_KEY = "fabled-lands-adventure-subtab";
+
+function showSubtab(name, scroll) {
+  const valid = ["character", "gear", "honours"];
+  if (!valid.includes(name)) name = "character";
+  document.querySelectorAll(".subtab").forEach((t) => {
+    const active = t.dataset.subtab === name;
+    t.classList.toggle("is-active", active);
+    t.setAttribute("aria-selected", String(active));
+  });
+  document.querySelectorAll(".subpanel").forEach((p) => {
+    p.classList.toggle("is-active", p.id === "subpanel-" + name);
+  });
+  try { sessionStorage.setItem(SUBTAB_KEY, name); } catch (err) { /* view state only */ }
+  if (scroll) window.scrollTo({ top: 0 });
+}
+
+document.querySelectorAll(".subtab").forEach((tab) => {
+  tab.addEventListener("click", () => showSubtab(tab.dataset.subtab, true));
+});
+document.querySelectorAll("[data-goto-subtab]").forEach((btn) => {
+  btn.addEventListener("click", () => showSubtab(btn.dataset.gotoSubtab, true));
+});
+try { showSubtab(sessionStorage.getItem(SUBTAB_KEY) || "character", false); }
+catch (err) { showSubtab("character", false); }
+
+/* Keep the sticky sub-tab bar tucked exactly under the sticky header. */
+function updateHeaderHeight() {
+  const header = document.querySelector(".site-header");
+  if (header) {
+    document.documentElement.style.setProperty("--header-h", header.offsetHeight + "px");
+  }
+}
+updateHeaderHeight();
+window.addEventListener("resize", updateHeaderHeight);
+window.addEventListener("load", updateHeaderHeight);
+
+/* Read-only money/possessions glance on the Character sub-tab.
+   The editable fields live in Gear; this only mirrors state. */
+function renderGlance() {
+  const money = $("moneyGlance");
+  if (money) money.textContent = displayNumber(character.money) || "0";
+  const poss = $("possessionGlance");
+  if (poss) {
+    const used = character.possessions.filter((p) => p.trim() !== "").length;
+    poss.textContent = used + " / " + POSSESSION_SLOTS;
+  }
+}
 
 /* ---------- Simple bound fields ---------- */
 
@@ -506,7 +561,7 @@ function buildShips() {
 
     const fields = el("div", "ship-fields");
     for (const [key, label, placeholder] of SHIP_FIELDS) {
-      const field = el("label", "field");
+      const field = el("label", "field ship-field-" + key);
       field.appendChild(el("span", "field-label", label));
       const input = document.createElement("input");
       input.type = "text";
@@ -886,6 +941,7 @@ function renderAll() {
     if (input) input.value = item;
   });
   renderPossessionCount();
+  renderGlance();
   renderStaminaBar();
   buildCodewords();
   renderCodewordCounts();

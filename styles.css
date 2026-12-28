@@ -109,15 +109,13 @@ h1, h2, .card-title {
 .tab-bar {
   max-width: 880px;
   margin: 0 auto;
-  padding: 0 10px;
+  padding: 0 max(6px, env(safe-area-inset-left)) 0 max(6px, env(safe-area-inset-right));
   display: flex;
-  gap: 4px;
-  overflow-x: auto;
-  scrollbar-width: none;
+  gap: 2px;
 }
-.tab-bar::-webkit-scrollbar { display: none; }
 
 .tab {
+  position: relative;
   flex: 1 1 0;
   min-width: 0;
   appearance: none;
@@ -127,12 +125,15 @@ h1, h2, .card-title {
   font: inherit;
   font-size: 0.92rem;
   font-weight: 600;
-  padding: 12px 4px;
+  padding: 12px 2px;
   min-height: 48px;
   cursor: pointer;
   border-bottom: 3px solid transparent;
   white-space: nowrap;
+  touch-action: manipulation;
 }
+
+.tab-label { display: block; overflow: hidden; text-overflow: ellipsis; }
 
 .tab:hover { color: #f5e7c6; }
 
@@ -142,17 +143,19 @@ h1, h2, .card-title {
 }
 
 .tab-badge {
-  display: inline-block;
-  min-width: 22px;
-  padding: 0 6px;
-  margin-left: 4px;
+  position: absolute;
+  top: 4px;
+  right: 2px;
+  min-width: 20px;
+  padding: 0 5px;
   border-radius: 999px;
   background: var(--accent);
   color: #fff3e0;
-  font-size: 0.78rem;
-  line-height: 22px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 20px;
   text-align: center;
-  vertical-align: 1px;
+  pointer-events: none;
 }
 
 /* ---------- Layout & cards ---------- */
@@ -699,15 +702,6 @@ input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
   box-shadow: 0 2px 6px rgba(0,0,0,0.4);
 }
 
-@media (max-width: 520px) {
-  .tab { font-size: 0.82rem; padding: 12px 2px; }
-  .tab-badge { min-width: 18px; padding: 0 4px; margin-left: 2px; font-size: 0.72rem; line-height: 19px; }
-  .map-viewport { height: 68dvh; }
-}
-@media (max-width: 520px) {
-  .map-toolbar-spacer { flex-basis: 100%; height: 0; }
-  .map-toolbar .btn { padding: 10px 12px; }
-}
 
 .map-toggle {
   display: flex;
@@ -733,4 +727,157 @@ input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
 .map-toggle-btn.is-active {
   background: linear-gradient(180deg, #8c3a22, var(--accent));
   color: #fdf3df;
+}
+
+/* ---------- Adventure sub-tabs ---------- */
+
+.subtab-bar {
+  position: sticky;
+  top: calc(var(--header-h, 118px) + 8px);
+  z-index: 15;
+  display: flex;
+  gap: 0;
+  margin-bottom: 16px;
+  border: 1px solid var(--card-edge);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--card);
+  box-shadow: var(--shadow);
+}
+
+.subtab {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 52px;
+  appearance: none;
+  border: none;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  font-family: Georgia, "Palatino Linotype", serif;
+  letter-spacing: 0.02em;
+  color: var(--accent-dark);
+  background: linear-gradient(180deg, #f7ecd2, #ecdcae);
+  cursor: pointer;
+  white-space: nowrap;
+  touch-action: manipulation;
+}
+.subtab + .subtab { border-left: 1px solid var(--card-edge); }
+.subtab.is-active {
+  background: linear-gradient(180deg, #8c3a22, var(--accent));
+  color: #fdf3df;
+}
+
+.subpanel { display: none; }
+.subpanel.is-active { display: block; }
+
+/* Money / possessions at-a-glance strip (read-only mirror of Gear) */
+.glance-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  background: linear-gradient(180deg, #fdf8ea, var(--card));
+  border: 1px solid var(--card-edge);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 10px 14px;
+  margin-bottom: 16px;
+}
+.glance-item { font-size: 1.05rem; white-space: nowrap; }
+.glance-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  margin-right: 4px;
+}
+.glance-btn { margin-left: auto; min-height: 44px; padding: 8px 16px; }
+
+/* ---------- Smartphone rendering ---------- */
+
+/* Inputs never force horizontal overflow; 16px+ prevents iOS auto-zoom. */
+input, textarea, select { min-width: 0; max-width: 100%; }
+.possession-list input, .add-row input { min-width: 0; }
+.codeword-remove { width: 44px; height: 44px; flex: none; }
+.map-about summary { display: flex; align-items: center; }
+
+@media (max-width: 640px) {
+  .header-inner { padding: 10px 14px 6px; gap: 8px; }
+  .header-titles { min-width: 0; }
+  .header-titles h1 { font-size: 1.38rem; white-space: nowrap; }
+  .subtitle { font-size: 0.8rem; white-space: nowrap; }
+  .save-status { margin-top: 2px; padding: 5px 10px; font-size: 0.76rem; }
+
+  /* All five tab names fully visible at 360px; badge floats in the corner. */
+  .tab { font-size: clamp(0.78rem, 3.6vw, 0.92rem); padding: 12px 1px; letter-spacing: 0; }
+  /* Long names get more room; short ones give it up. */
+  .tab[data-tab="adventure"], .tab[data-tab="codewords"] { flex-grow: 1.35; }
+  .tab[data-tab="ships"] { flex-grow: 0.8; }
+  .tab[data-tab="map"] { flex-grow: 0.65; }
+  .tab[data-tab="notes"] { flex-grow: 0.85; }
+  .tab-badge { top: 3px; right: 0; min-width: 18px; line-height: 18px; font-size: 0.68rem; }
+
+  .page {
+    padding: 12px max(10px, env(safe-area-inset-right))
+             calc(24px + env(safe-area-inset-bottom))
+             max(10px, env(safe-area-inset-left));
+  }
+  .card { padding: 15px 13px; margin-bottom: 13px; }
+  .card-title { font-size: 1.16rem; }
+  .subtab { font-size: 0.98rem; min-height: 50px; }
+
+  .field-grid { gap: 12px; }
+
+  .ability-row { gap: 10px; }
+  .ability-name { font-size: 1.02rem; }
+  .ability-row .stepper { width: 158px; }
+
+  .stamina-row { gap: 10px; }
+  .stamina-row .step-btn { min-width: 44px; padding: 0 4px; }
+  .field-label { font-size: 0.74rem; }
+
+  .stepper-wide .step-btn { min-width: 48px; padding: 0 5px; font-size: 0.95rem; }
+  .stepper-wide input { font-size: 1.2rem; }
+
+  .codeword { padding: 8px 8px 8px 11px; gap: 8px; font-size: 0.98rem; }
+  .codeword-grid { gap: 7px; }
+
+  /* Ships: name/cargo/docked full width, the rest paired. */
+  .ship-card { padding: 12px; }
+  .ship-fields { gap: 11px; }
+  .ship-field-type, .ship-field-name, .ship-field-cargo, .ship-field-docked { grid-column: 1 / -1; }
+  .ship-title { font-size: 1.05rem; }
+
+  .map-card { padding: 14px 10px; }
+  .map-toggle-btn { font-size: 0.98rem; padding: 8px 4px; }
+  .map-toolbar { gap: 7px; }
+  .map-toolbar-spacer { flex-basis: 100%; height: 0; }
+  .map-toolbar .btn { padding: 10px 13px; }
+  .map-viewport { height: 68dvh; min-height: 360px; }
+
+  .button-row .btn { flex: 1 1 100%; }
+  .glance-bar { gap: 8px; padding: 9px 12px; }
+  .glance-item { font-size: 1rem; }
+}
+
+@media (max-width: 380px) {
+  .header-titles h1 { font-size: 1.24rem; }
+  .subtitle { font-size: 0.74rem; }
+  .save-status { font-size: 0.7rem; padding: 4px 8px; }
+  .ability-row .stepper { width: 150px; }
+  .ability-row .step-btn { min-width: 44px; }
+  .card-title-row { gap: 8px; }
+  .count-badge { font-size: 0.8rem; padding: 3px 9px; }
+  #addShipBtn { padding: 10px 13px; }
+}
+
+@media (min-width: 641px) {
+  .tab { display: flex; align-items: center; justify-content: center; gap: 7px; }
+  .tab-badge { position: static; }
+}
+@media (max-width: 640px) {
+  .glance-bar { display: grid; grid-template-columns: 1fr auto; row-gap: 3px; }
+  .glance-btn { grid-column: 2; grid-row: 1 / span 2; align-self: center; margin-left: 0; }
 }

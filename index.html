@@ -23,11 +23,11 @@
     </div>
   </div>
   <nav class="tab-bar" aria-label="Character sheet sections">
-    <button type="button" class="tab is-active" data-tab="adventure">Adventure</button>
-    <button type="button" class="tab" data-tab="codewords">Codewords <span class="tab-badge" id="codewordBadge" hidden>0</span></button>
-    <button type="button" class="tab" data-tab="ships">Ships</button>
-    <button type="button" class="tab" data-tab="map">Map</button>
-    <button type="button" class="tab" data-tab="notes">Notes</button>
+    <button type="button" class="tab is-active" data-tab="adventure" aria-selected="true"><span class="tab-label">Adventure</span></button>
+    <button type="button" class="tab" data-tab="codewords" aria-selected="false"><span class="tab-label">Codewords</span><span class="tab-badge" id="codewordBadge" hidden>0</span></button>
+    <button type="button" class="tab" data-tab="ships" aria-selected="false"><span class="tab-label">Ships</span></button>
+    <button type="button" class="tab" data-tab="map" aria-selected="false"><span class="tab-label">Map</span></button>
+    <button type="button" class="tab" data-tab="notes" aria-selected="false"><span class="tab-label">Notes</span></button>
   </nav>
 </header>
 
@@ -36,6 +36,13 @@
   <!-- ============ ADVENTURE SHEET ============ -->
   <section class="panel is-active" id="panel-adventure" aria-label="Adventure sheet">
 
+    <nav class="subtab-bar" aria-label="Adventure sheet sections">
+      <button type="button" class="subtab is-active" data-subtab="character" aria-selected="true">Character</button>
+      <button type="button" class="subtab" data-subtab="gear" aria-selected="false">Gear</button>
+      <button type="button" class="subtab" data-subtab="honours" aria-selected="false">Honours</button>
+    </nav>
+
+    <div class="subpanel is-active" id="subpanel-character">
     <div class="card">
       <h2 class="card-title">Character</h2>
       <div class="field-grid">
@@ -43,11 +50,11 @@
           <span class="field-label">Name</span>
           <input type="text" id="f-name" autocomplete="off" placeholder="Character name">
         </label>
-        <label class="field">
+        <label class="field field-stack">
           <span class="field-label">Profession</span>
           <input type="text" id="f-profession" autocomplete="off" placeholder="e.g. Warrior">
         </label>
-        <label class="field">
+        <label class="field field-stack">
           <span class="field-label">God</span>
           <input type="text" id="f-god" autocomplete="off" placeholder="Deity worshipped">
         </label>
@@ -93,6 +100,14 @@
       <p class="hint" id="staminaHint" hidden></p>
     </div>
 
+    <div class="glance-bar" aria-label="Money at a glance">
+      <span class="glance-item"><span class="glance-label">Money</span> <strong id="moneyGlance">0</strong></span>
+      <span class="glance-item"><span class="glance-label">Possessions</span> <strong id="possessionGlance">0 / 12</strong></span>
+      <button type="button" class="btn glance-btn" data-goto-subtab="gear">Gear &rarr;</button>
+    </div>
+    </div><!-- /subpanel-character -->
+
+    <div class="subpanel" id="subpanel-gear">
     <div class="card">
       <div class="card-title-row">
         <h2 class="card-title">Possessions</h2>
@@ -119,6 +134,9 @@
       </label>
     </div>
 
+    </div><!-- /subpanel-gear -->
+
+    <div class="subpanel" id="subpanel-honours">
     <div class="card">
       <h2 class="card-title">Resurrection Arrangements</h2>
       <textarea id="f-resurrection" rows="3" placeholder="Where, with whom, and what it cost&hellip;"></textarea>
@@ -133,6 +151,7 @@
       <h2 class="card-title">Blessings</h2>
       <textarea id="f-blessings" rows="3" placeholder="Blessings currently in effect&hellip;"></textarea>
     </div>
+    </div><!-- /subpanel-honours -->
 
   </section>
 
